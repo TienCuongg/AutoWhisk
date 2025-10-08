@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "AutoWhisk - Tự động hóa Prompt cho Whisk",
+    "description": "The title of the extension."
+  },
+  "extDescription": {
+    "message": "Tự động gửi hàng loạt prompt đến Whisk. Tiết kiệm thời gian, tăng tốc sáng tạo và kiểm soát toàn diện quy trình của bạn!",
+    "description": "A short description of the extension."
+  }
+}

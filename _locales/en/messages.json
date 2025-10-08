@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "AutoWhisk - Prompt Automator for Whisk",
+    "description": "The title of the extension."
+  },
+  "extDescription": {
+    "message": "Automate your entire Whisk workflow. Batch-send prompts, save time, accelerate creativity, and take full control of your process!",
+    "description": "A short description of the extension."
+  }
+}

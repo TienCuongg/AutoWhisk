@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>AutoWhisk</title>
+  <style>
+    :root {
+      --bg-color: #0a0a0f;
+      --bg-secondary: #1a1a2e;
+      --text-color: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --primary-color: #00d4ff;
+      --primary-dark: #0ea5e9;
+      --secondary-color: #16213e;
+      --accent-color: #7c3aed;
+      --success-color: #00ff88;
+      --warning-color: #ffb800;
+      --error-color: #ff4757;
+      --border-radius: 12px;
+      --shadow: 0 8px 32px rgba(0, 212, 255, 0.15);
+      --glow: 0 0 20px rgba(0, 212, 255, 0.3);
+      --border-glow: 1px solid rgba(0, 212, 255, 0.3);
+    }
+    body {
+      width: 500px;
+      background: linear-gradient(135deg, var(--bg-color) 0%, var(--bg-secondary) 100%);
+      background-attachment: fixed;
+      color: var(--text-color);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      margin: 0;
+      position: relative;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(124, 58, 237, 0.1) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 30px;
+      padding: 24px;
+      background: linear-gradient(135deg, 
+        rgba(0, 212, 255, 0.15) 0%, 
+        rgba(124, 58, 237, 0.15) 100%);
+      backdrop-filter: blur(20px);
+      border: var(--border-glow);
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, 
+        transparent, 
+        rgba(0, 212, 255, 0.1), 
+        transparent);
+      animation: shimmer 3s infinite;
+    }
+    @keyframes shimmer {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+    .header img { 
+      width: 56px; 
+      height: 56px; 
+      border-radius: 50%;
+      border: 2px solid var(--primary-color);
+      box-shadow: var(--glow);
+      position: relative;
+      z-index: 1;
+    }
+    .header .title-group { 
+      display: flex; 
+      flex-direction: column; 
+      position: relative;
+      z-index: 1;
+    }
+    .header .tool-name { 
+      font-size: 1.3em; 
+      font-weight: 700; 
+      margin: 0; 
+      color: var(--primary-color);
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+      letter-spacing: 0.5px;
+    }
+    .header .author-name { 
+      margin: 0; 
+      font-size: 0.85em; 
+      color: var(--text-secondary); 
+      font-weight: 500;
+      text-shadow: none;
+      opacity: 0.9;
+    }
+	.donate-link {
+		margin-left: auto;
+		text-decoration: none;
+		display: flex;
+		align-items: center;
+        gap: 6px;
+		padding: 5px;
+		color: #FFDD99;
+		transition: color 0.2s;
+	}
+    .donate-link:hover {
+        color: #FFFFFF;
+    }
+	.donate-icon {
+        font-size: 1.6em;
+        text-shadow: 0px 1px 3px rgba(0, 0, 0, 0.5);
+		transition: transform 0.2s ease-in-out;
+        display: inline-block;
+    }
+    .donate-link:hover .donate-icon {
+        transform: scale(1.2) rotate(10deg);
+    }
+    .donate-text {
+        font-size: 0.7em;
+        font-weight: 500;
+        text-shadow: 0px 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    #wrong-page-interface {
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        height: 100%;
+        gap: 15px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: 10;
+        background-color: rgba(40, 44, 52, 0.85);
+        backdrop-filter: blur(4px);
+    }
+    #wrong-page-interface .icon { font-size: 48px; }
+    #wrong-page-interface p { font-size: 1.1em; line-height: 1.6; margin: 0; color: white; text-shadow: 1px 1px 2px black; }
+    #wrong-page-interface button {
+        background-color: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+    #main-interface { display: flex; flex-direction: column; height: 100%; }
+    
+    /* Tab Navigation Styles */
+    .tab-navigation {
+      display: flex;
+      background: rgba(22, 33, 62, 0.4);
+      backdrop-filter: blur(10px);
+      border: var(--border-glow);
+      border-radius: var(--border-radius);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .tab-button {
+      flex: 1;
+      padding: 12px 16px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.9em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tab-button:hover {
+      background: rgba(0, 212, 255, 0.1);
+      color: var(--primary-color);
+    }
+    .tab-button.active {
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+      color: white;
+      box-shadow: var(--glow);
+    }
+    .tab-button.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--primary-color);
+      box-shadow: 0 0 10px var(--primary-color);
+    }
+    
+    /* Tab Content Styles */
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+    }
+    .tab-content.active {
+      display: flex;
+    }
+    label { 
+      display: block; 
+      margin-bottom: 8px; 
+      font-size: 0.9em; 
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: rgba(22, 33, 62, 0.6);
+      backdrop-filter: blur(10px);
+      border: var(--border-glow);
+      color: var(--text-color);
+      border-radius: var(--border-radius);
+      padding: 12px;
+      box-sizing: border-box;
+      margin-bottom: 15px;
+      font-family: inherit;
+      transition: all 0.3s ease;
+    }
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: var(--glow);
+      background: rgba(22, 33, 62, 0.8);
+    }
+    #prompts { height: 120px; resize: vertical; margin-bottom: 0; }
+    .action-controls { display: flex; gap: 10px; margin-bottom: 20px; }
+    button {
+      background: rgba(22, 33, 62, 0.6);
+      backdrop-filter: blur(10px);
+      color: var(--text-color);
+      border: var(--border-glow);
+      border-radius: var(--border-radius);
+      padding: 12px 20px;
+      cursor: pointer;
+      font-size: 0.95em;
+      font-weight: 600;
+      font-family: inherit;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.1), transparent);
+      transition: left 0.5s;
+    }
+    button:hover::before {
+      left: 100%;
+    }
+    button:hover { 
+      background: rgba(0, 212, 255, 0.1);
+      border-color: var(--primary-color);
+      box-shadow: var(--glow);
+      transform: translateY(-2px);
+    }
+    button:active { transform: translateY(0) scale(0.98); }
+    button:disabled { 
+      cursor: not-allowed; 
+      opacity: 0.4;
+      transform: none;
+    }
+    .action-controls button { flex: 1; }
+    #mainActionButton { 
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+      border-color: var(--primary-color); 
+      color: white;
+      box-shadow: var(--glow);
+    }
+    #mainActionButton:hover {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary-color));
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+    }
+    #stopButton { 
+      background: linear-gradient(135deg, var(--error-color), #dc2626);
+      border-color: var(--error-color); 
+      color: white;
+      box-shadow: 0 0 20px rgba(255, 71, 87, 0.3);
+    }
+    .status-area { background-color: var(--secondary-color); border-radius: var(--border-radius); padding: 10px; margin-bottom: 15px; }
+    progress { width: 100%; height: 8px; border-radius: 4px; overflow: hidden; }
+    progress::-webkit-progress-bar { background-color: #4b5263; }
+    progress::-webkit-progress-value { background-color: var(--primary-color); transition: width 0.3s; }
+    #liveStatus { margin-top: 8px; text-align: center; font-size: 0.9em; min-height: 1.2em; }
+    details { background-color: var(--secondary-color); border-radius: var(--border-radius); margin-bottom: 10px; border: 1px solid #4b5263; }
+    summary { padding: 10px; cursor: pointer; font-weight: bold; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .summary-flex { display: flex; justify-content: space-between; align-items: center; }
+    #uploadPromptButton { font-size: 0.8em; padding: 4px 8px; }
+    .details-content { padding: 10px; border-top: 1px solid #4b5263; }
+    
+    #failedPromptsDisplay { min-height: 50px; max-height: 100px; background-color: #1e1e1e; padding: 8px; overflow-y: auto; }
+    
+    #logDisplay { 
+      height: 150px;
+      resize: vertical;
+      font-size: 12px; 
+      background-color: #1e1e1e; 
+      border-radius: var(--border-radius);
+      padding: 8px; 
+      overflow-y: auto;
+      font-family: 'Courier New', Courier, monospace;
+      white-space: pre-wrap; 
+      word-break: break-all;
+    }
+    
+    .log-entry { display: flex; align-items: flex-start; margin-bottom: 4px; }
+    .log-timestamp { color: #7d8490; margin-right: 8px; flex-shrink: 0; }
+    .log-message { flex-grow: 1; }
+    .log-system .log-message { color: var(--primary-color); font-weight: bold; }
+    .log-success .log-message { color: var(--success-color); }
+    .log-warn .log-message { color: var(--warning-color); }
+    .log-error .log-message { color: var(--error-color); font-weight: bold;}
+    .log-info .log-message { color: var(--text-color); }
+    
+    .usage-warning {
+        background-color: rgba(229, 192, 123, 0.1);
+        border: 1px solid var(--warning-color);
+        border-radius: var(--border-radius);
+        padding: 10px;
+        margin-bottom: 15px;
+        font-size: 0.9em;
+        line-height: 1.5;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        color: var(--warning-color);
+    }
+    .usage-warning .icon {
+        font-size: 1.2em;
+        flex-shrink: 0;
+    }
+    
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0, 0, 0, 0.7); display: none;
+        justify-content: center; align-items: center; z-index: 1000;
+    }
+    .modal-content {
+        background-color: var(--bg-color); padding: 20px; border-radius: var(--border-radius);
+        border: 1px solid #4b5263; width: 90%; max-width: 360px; text-align: center;
+        position: relative;
+    }
+    .modal-close-button {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 24px;
+        height: 24px;
+        font-size: 18px;
+        line-height: 24px;
+        text-align: center;
+        cursor: pointer;
+        color: var(--text-color);
+        background-color: transparent;
+        border: none;
+        padding: 0;
+        opacity: 0.7;
+        transition: opacity 0.2s, transform 0.2s;
+    }
+    .modal-close-button:hover {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+    .modal-content p { margin-top: 0; margin-bottom: 15px; line-height: 1.5; }
+    .modal-options { display: flex; align-items: center; justify-content: center; margin-bottom: 20px; gap: 8px; }
+    .modal-options label { margin-bottom: 0; }
+    .modal-buttons { display: flex; gap: 10px; }
+    .modal-buttons button { flex: 1; }
+    #modalSettingsButton { background-color: var(--primary-color); color: white; }
+
+    .settings-grid {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 12px 10px;
+        align-items: center;
+    }
+    .settings-grid label {
+        margin-bottom: 0;
+        text-align: right;
+    }
+    .settings-grid .control-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .settings-grid input, .settings-grid select {
+        margin-bottom: 0;
+    }
+    .settings-grid .unit, .settings-grid [data-lang-key="to_label"] {
+        font-size: 0.9em;
+        color: var(--text-color);
+    }
+    .settings-grid input[type="number"] {
+        text-align: center;
+    }
+    .settings-grid .input-short {
+        width: 80px;
+        flex-shrink: 0;
+    }
+    .settings-grid input[type="checkbox"] {
+        width: auto;
+        justify-self: start;
+    }
+    .settings-subheader {
+        grid-column: 1 / -1;
+        font-size: 0.8em;
+        font-weight: bold;
+        color: var(--primary-color);
+        text-transform: uppercase;
+        margin-top: 8px;
+        margin-bottom: -2px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid #4b5263;
+    }
+    .settings-subheader:first-child {
+        margin-top: 0;
+    }
+    .setting-hint {
+        font-size: 0.8em;
+        color: #7d8490;
+        font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="wrong-page-interface">
+    <div class="icon">⚠️</div>
+    <p data-lang-key="wrong_page_message">
+        Tool chỉ chạy trên trang Whisk.
+        <br>
+        Bạn đang không ở đúng trang làm việc.
+    </p>
+    <button id="navigateToWhiskButton" data-lang-key="go_to_whisk">Chuyển đến Whisk</button>
+  </div>
+
+  <div id="main-interface">
+    <div class="header">
+      <img src="images/logo.png" alt="Logo">
+      <div class="title-group">
+        <h3 class="tool-name">AutoWhisk</h3>
+        <p class="author-name">by Văn Hoài Thương</p>
+      </div>
+      <a href="https://www.facebook.com/vanhoaithuong23/" 
+         target="_blank" 
+         rel="noopener noreferrer" 
+         class="donate-link" 
+         data-lang-title="donate_title"
+         title="Liên hệ với tác giả trên Facebook!">
+        <span class="donate-icon">👤</span>
+        <span class="donate-text" data-lang-key="contact_author">Liên hệ tác giả</span>
+      </a>
+      </div>
+    
+    <!-- Tab Navigation -->
+    <div class="tab-navigation">
+      <button class="tab-button active" data-tab="automation">
+        <span>🚀</span>
+        <span data-lang-key="tab_automation">Automation</span>
+      </button>
+      <button class="tab-button" data-tab="settings">
+        <span>⚙️</span>
+        <span data-lang-key="tab_settings">Settings</span>
+      </button>
+      <button class="tab-button" data-tab="log">
+        <span>📋</span>
+        <span data-lang-key="tab_log">Log</span>
+      </button>
+    </div>
+    
+    <!-- Tab Content: Automation -->
+    <div class="tab-content active" id="automation-tab">
+    <details open>
+      <summary class="summary-flex">
+        <span data-lang-key="prompt_list">📝 Danh sách prompt</span>
+        <button id="uploadPromptButton" data-lang-key="import_from_file">Nhập từ file (.txt)</button>
+      </summary>
+      <div class="details-content">
+        <input type="file" id="fileInput" accept=".txt" style="display: none;">
+        <textarea id="prompts" data-lang-placeholder="prompt_placeholder" placeholder="Mỗi prompt một dòng..."></textarea>
+      </div>
+    </details>
+
+    <div class="usage-warning">
+      <div class="icon">💡</div>
+      <div>
+        <b data-lang-key="important_note_title">Lưu ý quan trọng:</b><br>
+        <span data-lang-key="important_note_content">
+        - Luôn mở <b>Tab Whisk và bảng điều khiển</b> trong suốt quá trình chạy nếu muốn tính năng tự động tải về ảnh hoạt động.<br>
+        - Chạy trong <b>một cửa sổ trình duyệt riêng</b> sẽ ổn định hơn.<br>
+        </span>
+      </div>
+    </div>
+    
+    <div class="action-controls">
+      <div id="startControlContainer" style="display: flex; flex-direction: column; flex: 1; gap: 8px;">
+        
+        <button id="mainActionButton" style="flex: 1;" data-lang-title="start_button_title" title="Bắt đầu">
+          <span data-lang-key="start_button">▶️ Bắt đầu</span>
+        </button>
+
+        <button id="startNewProjectButton" style="display: none; flex: 1;" data-lang-key="start_new_project"></button>
+        <button id="startCurrentProjectButton" style="display: none; flex: 1;" data-lang-key="start_current_project"></button>
+
+      </div>
+      <button id="stopButton" data-lang-title="stop_button_title" title="Dừng" disabled>
+        <span data-lang-key="stop_button">⏹️ Dừng</span>
+      </button>
+    </div>
+
+    <div class="status-area">
+      <progress id="progressBar" value="0" max="100"></progress>
+      <div id="liveStatus" data-lang-key="status_ready">Sẵn sàng</div>
+    </div>
+    </div>
+    
+    <!-- Tab Content: Settings -->
+    <div class="tab-content" id="settings-tab">
+    <details open>
+      <summary data-lang-key="settings_title">⚙️ Cài đặt</summary>
+      <div class="details-content">
+        <div class="settings-grid">
+            <div class="settings-subheader" data-lang-key="subheader_super_fast_settings">Cài đặt Chế độ Siêu nhanh</div>
+            <label for="superFastModeCheckbox" data-lang-key="super_fast_mode_label">Bật chế độ siêu nhanh:</label>
+            <div class="control-group">
+                <input type="checkbox" id="superFastModeCheckbox">
+                <span class="setting-hint" data-lang-key="super_fast_mode_hint" style="display: none;">(Tắt tự động tải ảnh)</span>
+            </div>
+            <label for="superFastTimeInput" data-lang-key="super_fast_time_label">Thời gian chờ (giây):</label>
+            <div class="control-group">
+                <input type="number" id="superFastTimeInput" value="5" min="2" class="input-short">
+                <span class="setting-hint" data-lang-key="super_fast_time_hint">(Tắt thời gian chờ ngẫu nhiên)</span>
+            </div>
+
+            <div class="settings-subheader" data-lang-key="subheader_normal_mode_settings">Cài đặt Chế độ Thường</div>
+            <label data-lang-key="wait_time_label">Thời gian chờ ngẫu nhiên (giây):</label>
+            <div class="control-group">
+                <input type="number" id="minWaitTime" value="5" min="5" title="Thời gian chờ tối thiểu" class="input-short">
+                <span data-lang-key="to_label">đến</span>
+                <input type="number" id="maxWaitTime" value="15" min="5" title="Thời gian chờ tối đa" class="input-short">
+            </div>
+            <label for="autoDownloadCheckbox" data-lang-key="auto_download_label" style="display: none;">Tự động tải ảnh:</label>
+            <input type="checkbox" id="autoDownloadCheckbox" checked style="display: none;">
+
+            <div class="settings-subheader" data-lang-key="subheader_general_settings">Cài đặt Chung</div>
+            <label for="repeatCountInput" data-lang-key="repeat_count_label">Thực thi mỗi prompt:</label>
+            <div class="control-group">
+                <input type="number" id="repeatCountInput" value="1" min="1" class="input-short">
+                <span class="unit" data-lang-key="unit_times">lần</span>
+            </div>
+            <label for="startFromInput" data-lang-key="start_from_label">Bắt đầu từ prompt:</label>
+            <div class="control-group">
+                 <input type="number" id="startFromInput" value="1" min="1" class="input-short">
+                 <span class="unit" data-lang-key="unit_number">số</span>
+            </div>
+            <label for="languageSelector" data-lang-key="language_label">Ngôn ngữ (Language):</label>
+            <select id="languageSelector">
+                <option value="vi">Tiếng Việt</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+      </div>
+    </details>
+    </div>
+    
+    <!-- Tab Content: Log -->
+    <div class="tab-content" id="log-tab">
+    <details open>
+      <summary data-lang-key="log_title">📄 Log chi tiết</summary>
+      <div class="details-content">
+        <div id="logDisplay"></div>
+      </div>
+    </details>
+    <details>
+      <summary id="failedSummary" data-lang-key="failed_prompts_summary">⚠️ Prompt lỗi (0)</summary>
+      <div class="details-content">
+        <div id="failedPromptsDisplay"></div>
+        <button id="copyFailedButton" style="width: 100%; margin-top: 5px;" data-lang-key="copy_failed_button">Sao chép các prompt lỗi</button>
+      </div>
+    </details>
+    </div>
+    
+    </div>
+    
+    <div id="settings-reminder-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div id="modalSettingsCloseButton" class="modal-close-button" data-lang-title="modal_close_button_title" title="Đóng">✖</div>
+            <p><b data-lang-key="modal_tip_title">Mẹo:</b> <span data-lang-key="modal_tip_content">Để tool tải ảnh mượt mà nhất, bạn nên vào cài đặt trình duyệt và <b>tắt tùy chọn "Hỏi vị trí lưu..."</b>.</span></p>
+            <div class="modal-options">
+                <input type="checkbox" id="hide-reminder-checkbox">
+                <label for="hide-reminder-checkbox" data-lang-key="modal_hide_reminder">Không hiển thị lại</label>
+            </div>
+            <div class="modal-buttons">
+                <button id="modalContinueButton" data-lang-key="modal_continue_button">Tiếp tục</button>
+                <button id="modalSettingsButton" data-lang-key="modal_settings_button">Đến cài đặt</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="logic2-warning-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div id="modalLogic2CloseButton" class="modal-close-button" data-lang-title="modal_close_button_title" title="Đóng">✖</div>
+            <p data-lang-key="modal_logic2_warning_content">
+                Chế độ này <b>không hỗ trợ</b> tự động tải ảnh. Tính năng tải ảnh chỉ hoạt động với chế độ 'Tạo Project Mới'.
+                <br><br>
+                Bạn có muốn tiếp tục không?
+            </p>
+            <div class="modal-buttons">
+                <button id="modalLogic2ContinueButton" data-lang-key="modal_continue_button">Tiếp tục</button>
+                <button id="modalLogic2ChangeModeButton" data-lang-key="modal_change_mode_button" style="background-color: var(--primary-color); color: white;">Thay đổi chế độ</button>
+            </div>
+        </div>
+    </div>
+
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
